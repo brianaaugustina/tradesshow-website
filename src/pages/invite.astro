@@ -29,8 +29,19 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <label><span id="portfolio">Your website or Instagram (optional)</span><input name="portfolio" maxlength="300" /></label>
       <div hidden><input name="company_website" tabindex="-1" autocomplete="off" /></div>
       <button type="submit">Send introduction</button>
-      <p id="error" role="alert" hidden>We couldn’t send your introduction. Please try again or email <a href="mailto:briana@thetradesshowpod.com">briana@thetradesshowpod.com</a>.</p>
+      <p id="error" role="alert" hidden>Please check your name, email and the details about the work.</p>
     </form>
+    <section id="mail" tabindex="-1" hidden>
+      <h2>Send your introduction by email</h2>
+      <p>We couldn’t deliver the form directly. Open your draft and press Send in your email app to finish.</p>
+      <a id="draft">Open email draft</a>
+      <details>
+        <summary>Prefer to copy your introduction?</summary>
+        <p>Send the details below to briana@thetradesshowpod.com.</p>
+        <textarea aria-label="Your introduction" rows="7" readonly></textarea>
+      </details>
+      <button type="button" id="edit">Edit my details</button>
+    </section>
     <p id="thanks" tabindex="-1" hidden>Thanks for the introduction! I’ll be in touch if it’s a fit for the show. — Briana</p>
     <a class="details" href="/be-a-guest">What’s it like to be a guest?</a>
   </main>
@@ -42,6 +53,36 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   const error = document.getElementById("error")!;
   const thanks = document.getElementById("thanks")!;
   const button = form.querySelector("button")!;
+  const mail = document.getElementById("mail")!;
+  const draft = document.querySelector<HTMLAnchorElement>("#draft")!;
+
+  function offerEmail(data: FormData) {
+    const referral = data.get("kind") === "referral";
+    const subject = referral ? "Guest suggestion for The Trades Show" : "Guest introduction for The Trades Show";
+    const message = [
+      "Hi Briana,",
+      "",
+      referral ? "I’d like to suggest a guest for The Trades Show." : "I’d love to come on The Trades Show.",
+      "",
+      "Artisan: " + data.get(referral ? "guestName" : "senderName"),
+      "Location: " + data.get("location"),
+      "Work: " + data.get("craft"),
+      data.get("portfolio") ? "Website or Instagram: " + data.get("portfolio") : "",
+      "",
+      "From: " + data.get("senderName"),
+      "Email: " + data.get("senderEmail"),
+    ].join("\r\n");
+    draft.href = "mailto:briana@thetradesshowpod.com?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(message);
+    mail.querySelector("textarea")!.value = message;
+    form.hidden = true;
+    mail.hidden = false;
+    mail.focus();
+  }
+  document.getElementById("edit")!.addEventListener("click", () => {
+    mail.hidden = true;
+    form.hidden = false;
+    form.querySelector<HTMLInputElement>("input:checked")!.focus();
+  });
 
   function updateFields() {
     const referral = new FormData(form).get("kind") === "referral";
@@ -62,18 +103,24 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     error.hidden = true;
     button.disabled = true;
     button.textContent = "Sending…";
+    const data = new FormData(form);
     try {
       const result = await fetch(form.action, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        body: JSON.stringify(Object.fromEntries(data)),
       });
+      if (result.status === 400) {
+        error.hidden = false;
+        return;
+      }
       if (!result.ok || !(await result.json()).success) throw new Error("Submission failed");
       form.hidden = true;
       thanks.hidden = false;
       thanks.focus();
     } catch {
-      error.hidden = false;
+      offerEmail(data);
+    } finally {
       button.disabled = false;
       button.textContent = "Send introduction";
     }
@@ -98,5 +145,10 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   .details, p a { text-decoration: underline; text-underline-offset: .18em; }
   .details { display: block; text-align: center; margin: 1.4rem 0; font-size: .94rem; }
   #thanks { margin: 2rem 0; font-weight: 500; }
+  #mail { margin-top: 2rem; outline: none; }
+  h2 { font-size: 1.4rem; font-weight: 700; letter-spacing: -.035em; margin-bottom: .4rem; }
+  #draft { display: block; margin: 1.25rem 0; padding: .85rem; background: #292725; color: #f8f6ec; border-radius: 6px; text-align: center; font-weight: 700; }
+  summary { cursor: pointer; margin-bottom: .6rem; }
+  #edit { padding: .8rem 0; color: inherit; background: transparent; border: 0; font-weight: 500; text-decoration: underline; }
   @media (max-width: 32rem) { .pair { grid-template-columns: 1fr; gap: 1rem; } }
 </style>
