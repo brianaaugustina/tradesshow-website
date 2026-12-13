@@ -1,0 +1,102 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+<BaseLayout
+  title="Be a guest on The Trades Show | Bay Area artisans"
+  description="Introduce yourself or suggest a Bay Area artisan for a conversation with Briana Ottoboni on The Trades Show."
+>
+  <main>
+    <a href="/" aria-label="The Trades Show home">
+      <img src="/images/wordmark-black.svg" width="224" alt="The Trades Show" />
+    </a>
+    <h1>Be a guest on the show</h1>
+    <p>I’m Briana. I’m looking for Bay Area artisans who make things by hand for a living. I’d love to hear about your work or someone you think I should meet.</p>
+    <form action="/api/guest-interest" method="post">
+      <fieldset>
+        <legend>Who are you introducing?</legend>
+        <div class="choices">
+          <label><input type="radio" name="kind" value="self" checked /> Myself</label>
+          <label><input type="radio" name="kind" value="referral" /> Someone else</label>
+        </div>
+      </fieldset>
+      <div class="pair">
+        <label>Your name<input name="senderName" autocomplete="name" required maxlength="100" /></label>
+        <label>Your email<input name="senderEmail" type="email" autocomplete="email" required maxlength="254" /></label>
+      </div>
+      <label id="guest" hidden>Artisan’s name<input name="guestName" maxlength="100" disabled /></label>
+      <label><span id="location">Where do you work?</span><input name="location" placeholder="City or town" required maxlength="100" /></label>
+      <label><span id="craft">What do you make?</span><textarea name="craft" rows="2" required maxlength="600"></textarea></label>
+      <label><span id="portfolio">Your website or Instagram (optional)</span><input name="portfolio" maxlength="300" /></label>
+      <div hidden><input name="company_website" tabindex="-1" autocomplete="off" /></div>
+      <button type="submit">Send introduction</button>
+      <p id="error" role="alert" hidden>We couldn’t send your introduction. Please try again or email <a href="mailto:briana@thetradesshowpod.com">briana@thetradesshowpod.com</a>.</p>
+    </form>
+    <p id="thanks" tabindex="-1" hidden>Thanks for the introduction! I’ll be in touch if it’s a fit for the show. — Briana</p>
+    <a class="details" href="/be-a-guest">What’s it like to be a guest?</a>
+  </main>
+</BaseLayout>
+<script>
+  const form = document.querySelector<HTMLFormElement>('form[action="/api/guest-interest"]')!;
+  const guest = document.getElementById("guest")!;
+  const name = guest.querySelector("input")!;
+  const error = document.getElementById("error")!;
+  const thanks = document.getElementById("thanks")!;
+  const button = form.querySelector("button")!;
+
+  function updateFields() {
+    const referral = new FormData(form).get("kind") === "referral";
+    guest.hidden = !referral;
+    name.disabled = !referral;
+    name.required = referral;
+    document.getElementById("location")!.textContent = referral ? "Where do they work?" : "Where do you work?";
+    document.getElementById("craft")!.textContent = referral ? "What do they make?" : "What do you make?";
+    document.getElementById("portfolio")!.textContent = referral ? "Their website or Instagram (optional)" : "Your website or Instagram (optional)";
+  }
+  form.querySelectorAll('[name="kind"]').forEach(radio => radio.addEventListener("change", updateFields));
+  window.addEventListener("pageshow", updateFields);
+  updateFields();
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    error.hidden = true;
+    button.disabled = true;
+    button.textContent = "Sending…";
+    try {
+      const result = await fetch(form.action, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (!result.ok || !(await result.json()).success) throw new Error("Submission failed");
+      form.hidden = true;
+      thanks.hidden = false;
+      thanks.focus();
+    } catch {
+      error.hidden = false;
+      button.disabled = false;
+      button.textContent = "Send introduction";
+    }
+  });
+</script>
+<style>
+  :global(body) { background: #f8f6ec; color: #292725; }
+  main { max-width: 38rem; margin: auto; padding: clamp(1.5rem, 4vw, 3.5rem) 1.4rem; }
+  h1 { margin: 2rem 0 .8rem; font-size: clamp(2rem, 6.7vw, 3.15rem); font-weight: 700; letter-spacing: -.055em; line-height: 1.04; }
+  p { line-height: 1.5; letter-spacing: -.015em; }
+  form:not([hidden]) { display: grid; gap: 1rem; margin-top: 1.6rem; }
+  label:not([hidden]), legend { display: block; font-size: .94rem; font-weight: 500; }
+  input:not([type="radio"]), textarea { display: block; margin-top: .32rem; width: 100%; padding: .68rem .8rem; font: 400 1rem/1.4 Inter, sans-serif; background: transparent; border: 1px solid #29272580; border-radius: 6px; }
+  .choices, .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+  .choices { margin-top: .4rem; }
+  .choices label, button { border: 1px solid #292725; padding: .72rem .2rem; border-radius: 6px; text-align: center; cursor: pointer; }
+  .choices input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .choices label:has(:focus-visible) { outline: 2px solid; outline-offset: 3px; }
+  .choices label:has(:checked), button { background: #292725; color: #f8f6ec; }
+  button { font-weight: 700; margin-top: .3rem; }
+  button:disabled { opacity: .7; }
+  .details, p a { text-decoration: underline; text-underline-offset: .18em; }
+  .details { display: block; text-align: center; margin: 1.4rem 0; font-size: .94rem; }
+  #thanks { margin: 2rem 0; font-weight: 500; }
+  @media (max-width: 32rem) { .pair { grid-template-columns: 1fr; gap: 1rem; } }
+</style>
