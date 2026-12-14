@@ -43,7 +43,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       <button type="button" id="edit">Edit my details</button>
     </section>
     <p id="thanks" tabindex="-1" hidden>Thanks for the introduction! I’ll be in touch if it’s a fit for the show. — Briana</p>
-    <a class="details" href="/be-a-guest">What’s it like to be a guest?</a>
   </main>
 </BaseLayout>
 <script>
@@ -142,8 +141,6 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   .choices label:has(:checked), button { background: #292725; color: #f8f6ec; }
   button { font-weight: 700; margin-top: .3rem; }
   button:disabled { opacity: .7; }
-  .details, p a { text-decoration: underline; text-underline-offset: .18em; }
-  .details { display: block; text-align: center; margin: 1.4rem 0; font-size: .94rem; }
   #thanks { margin: 2rem 0; font-weight: 500; }
   #mail { margin-top: 2rem; outline: none; }
   h2 { font-size: 1.4rem; font-weight: 700; letter-spacing: -.035em; margin-bottom: .4rem; }
